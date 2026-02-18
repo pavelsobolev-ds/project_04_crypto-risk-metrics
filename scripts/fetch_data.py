@@ -37,12 +37,37 @@ class FetchConfig:
 
 
 class CoinGeckoClient:
+    """
+    Minimal client for interacting with the CoinGecko public API.
+    
+    Uses a persistent requests.Session with a custom User-Agent.
+    Currently supports the `/coins/{id}/market_chart` endpoint.
+    """
     def __init__(self, timeout_sec: int = 30, user_agent: str = DEFAULT_USER_AGENT) -> None:
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": user_agent})
         self.timeout_sec = timeout_sec
 
     def market_chart(self, coin: str, vs: str, days: str, interval: Optional[str] = None) -> Dict[str, Any]:
+        """
+         Fetch historical market data for a given coin.
+        
+       Parameters
+    ----------
+    coin : str
+        CoinGecko coin ID (e.g., "bitcoin", "ethereum").
+    vs : str
+        Quote currency (e.g., "usd").
+    days : str
+        Number of past days to retrieve (e.g., "365").
+    interval : Optional[str]
+        Data interval ("daily", "hourly"), if supported.
+
+    Returns
+    -------
+    Dict[str, Any]
+        Raw JSON response from the CoinGecko API.
+        """
         url = f"{COINGECKO_API_BASE}/coins/{coin}/market_chart"
         params = {"vs_currency": vs, "days": days}
         if interval:
@@ -106,6 +131,14 @@ def build_out_path(cfg: FetchConfig) -> str:
 
 
 def parse_args() -> FetchConfig:
+    """
+    Parse command-line arguments and return a FetchConfig object.
+
+    Returns
+    -------
+    FetchConfig
+        Configuration object containing CLI parameters for data download.
+    """
     p = argparse.ArgumentParser(description="Fetch crypto historical market data from CoinGecko and save as CSV.")
     p.add_argument("--coin", required=True, help="CoinGecko coin id (e.g., bitcoin, ethereum).")
     p.add_argument("--vs", default="usd", help="Quote currency (default: usd).")
@@ -130,6 +163,17 @@ def parse_args() -> FetchConfig:
 
 
 def main() -> None:
+    """
+    CLI entry point for downloading and saving historical crypto data.
+
+    Workflow:
+    1. Parse command-line arguments.
+    2. Create output directory if needed.
+    3. Fetch market data from CoinGecko (with retries).
+    4. Convert raw JSON to a pandas DataFrame.
+    5. Save the result as CSV to the specified output directory.
+    6. Print summary information about the saved dataset.
+    """
     cfg = parse_args()
 
     os.makedirs(cfg.out_dir, exist_ok=True)
